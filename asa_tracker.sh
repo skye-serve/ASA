@@ -138,6 +138,7 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
                [[ "$P_NAME" == *"- From Dino"* ]] || \
                [[ "$P_NAME" == *"- To Dino"* ]] || \
                [[ "$P_NAME" == *"- Weight"* ]] || \
+               [[ "$P_NAME" == *"- Zone"* ]] || \
                [[ "$P_NAME" == *"- Group"* ]] || \
                [[ "$P_NAME" == *"- Limit"* ]] || \
                [[ "$P_NAME" == *"- Container"* ]] || \
