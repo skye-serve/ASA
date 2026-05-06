@@ -101,37 +101,43 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
     line="${line//$'\r'/}"
     
     # ----------------------------------------------------
-    # 💬 1. CHAT RELAY LOGIC (DUAL-DETECTION)
+    # 💬 1. CHAT RELAY LOGIC (STRICT IRON-WALL FILTER)
     # ----------------------------------------------------
     PROCESS_CHAT=0
 
+    # PRE-FILTER: Absolutely block System, Admin, and Echo logs from Chat processing
+    if [[ "$line" == *"joined this ARK!"* ]] || \
+       [[ "$line" == *"left this ARK!"* ]] || \
+       [[ "$line" == *"Saving world..."* ]] || \
+       [[ "$line" == *"World Save Complete"* ]] || \
+       [[ "$line" == *"AdminCmd:"* ]] || \
+       [[ "$line" == *"[Discord]"* ]] || \
+       [[ "$line" == *"SERVER:"* ]]; then
+        PROCESS_CHAT=0
+        
     # Format A: Vanilla ServerChat Format
-    if [[ "$line" == *"ServerChat: "* ]]; then
+    elif [[ "$line" == *"ServerChat: "* ]]; then
         CHAT_RAW=$(echo "$line" | sed 's/.*ServerChat: //')
         PROCESS_CHAT=1
     
     # Format B: Modded/API Double-Timestamp Format
     else
         CHAT_RAW=$(echo "$line" | sed 's/^\[.*\][0-9._:]*: //')
-        # If sed actually changed the line, we know it successfully stripped a timestamp
         if [[ "$CHAT_RAW" != "$line" ]] && [[ -n "$CHAT_RAW" ]]; then
             PROCESS_CHAT=1
         fi
     fi
 
-    # If either format was detected, process it here
+    # If it passed the pre-filter and looks like chat, process it
     if [ "$PROCESS_CHAT" -eq 1 ]; then
-        # Ignore Discord relays and Admin SERVER broadcasts. 
-        # Also ensure it contains a colon (proving it's a Name: Message format)
-        if [[ "$CHAT_RAW" != *"SERVER:"* ]] && [[ "$CHAT_RAW" != *"[Discord]"* ]] && [[ "$CHAT_RAW" == *":"* ]]; then
+        if [[ "$CHAT_RAW" == *":"* ]]; then
             
             # Extract Player Name and Message
             P_NAME=$(echo "$CHAT_RAW" | cut -d':' -f1 | xargs)
             P_MSG=$(echo "$CHAT_RAW" | cut -d':' -f2- | xargs)
 
             # ====================================================
-            # 🛑 MOD & SYSTEM SPAM FILTER
-            # Blocks automated logs from reaching Discord/Cluster
+            # 🛑 MOD SPAM FILTER
             # ====================================================
             if [[ "$P_NAME" == *"- Dino"* ]] || \
                [[ "$P_NAME" == *"- Mod"* ]] || \
@@ -142,23 +148,19 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
                [[ "$P_NAME" == *"- Group"* ]] || \
                [[ "$P_NAME" == *"- Limit"* ]] || \
                [[ "$P_NAME" == *"- Container"* ]] || \
-               [[ "$P_NAME" == *"BetterVariants"* ]] || \
-               [[ "$P_NAME" == *"World Save"* ]] || \
                [[ "$P_NAME" == *"UniqueNetId"* ]] || \
                [[ "$P_NAME" == *"Carl-bot"* ]] || \
+               [[ "$P_NAME" == *"[BetterVariants]"* ]] || \
+               [[ "$P_MSG" == *"Merge Replacements"* ]] || \
                [[ "$P_MSG" == *"_Character_BP"* ]] || \
                [[ "$P_MSG" == *"_Spawn_C"* ]] || \
-               [[ "$P_MSG" == *"DinoSpawnEntries"* ]] || \
-               [[ "$P_MSG" == *"joined this ARK!"* ]] || \
-               [[ "$P_MSG" == *"left this ARK!"* ]] || \
-               [[ "$line" == *"Saving world..."* ]]; then
+               [[ "$P_MSG" == *"DinoSpawnEntries"* ]]; then
                 
                 P_NAME="" # Blanking the name silently kills the message
             fi
 
             if [ -n "$P_NAME" ] && [ -n "$P_MSG" ] && [ -n "$CHAT_WEBHOOK" ]; then
                 
-                # Grab the Server Name for the Echo Prevention tag
                 TEMP_SNAME=$(echo "${SESSION_NAME:-${SERVER_NAME:-ASA Server}}" | tr -d '"' | tr -dc '[:print:]')
 
                 curl -s --max-time 8 -X POST -H "Content-Type: application/json" \
@@ -171,7 +173,6 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
     # ----------------------------------------------------
     # 👥 2. PLAYER JOIN/LEAVE LOGIC
     # ----------------------------------------------------
-    # Fix: Added ignore rules for Discord echoes
     if [[ "$line" == *"joined this ARK!"* ]] && [[ "$line" != *"[Discord]"* ]] && [[ "$line" != *"SERVER:"* ]]; then
         NAME=$(echo "$line" | awk -F' \\[UniqueNetId' '{print $1}' | awk -F': ' '{print $NF}' | tr -d '\r\n' | tr -d '"' | tr -d "'" | xargs)
         if [ -n "$NAME" ] && ! grep -qx "$NAME" "$LIST_FILE"; then
@@ -198,7 +199,7 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
         EVENT_MSG=""
         ICON=""
 
-        # Catch Admin Commands
+        # Catch Admin Commands (ONLY sends to Logs now!)
         if [[ "$line" == *"AdminCmd:"* ]]; then
             EVENT_MSG=$(echo "$line" | sed 's/.*AdminCmd: //')
             EVENT_MSG="**ADMIN COMMAND:** $EVENT_MSG"
@@ -231,11 +232,9 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
             ICON="💥"
         fi
 
-        # Push to Discord
+        # Push to Discord Logs
         if [ -n "$EVENT_MSG" ]; then
-            # Clean off any lingering date/time prefixes for a clean Discord embed
             CLEAN_EVENT=$(echo "$EVENT_MSG" | sed -E 's/\[[0-9]{4}\.[0-9]{2}\.[0-9]{2}-[0-9]{2}\.[0-9]{2}\.[0-9]{2}:[0-9]+\]\[[ ]*[0-9]+\]//g' | xargs)
-            
             curl -s --max-time 5 -X POST -H "Content-Type: application/json" \
             -d "{\"content\": \"$ICON $CLEAN_EVENT\"}" "$LOG_WEBHOOK"
         fi
