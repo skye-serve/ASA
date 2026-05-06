@@ -142,6 +142,7 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
                [[ "$P_NAME" == *"- Group"* ]] || \
                [[ "$P_NAME" == *"- Limit"* ]] || \
                [[ "$P_NAME" == *"- Container"* ]] || \
+               [[ "$P_NAME" == *"BetterVariants"* ]] || \
                [[ "$P_NAME" == *"World Save"* ]] || \
                [[ "$P_NAME" == *"UniqueNetId"* ]] || \
                [[ "$P_NAME" == *"Carl-bot"* ]] || \
