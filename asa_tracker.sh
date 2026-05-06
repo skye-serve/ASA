@@ -129,6 +129,21 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
             P_NAME=$(echo "$CHAT_RAW" | cut -d':' -f1 | xargs)
             P_MSG=$(echo "$CHAT_RAW" | cut -d':' -f2- | xargs)
 
+            # ====================================================
+            # 🛑 MOD SPAM FILTER
+            # Blocks automated mod logs from reaching Discord
+            # ====================================================
+            if [[ "$P_NAME" == *"- Dino"* ]] || \
+               [[ "$P_NAME" == *"- Mod"* ]] || \
+               [[ "$P_NAME" == *"- From Dino"* ]] || \
+               [[ "$P_NAME" == *"- To Dino"* ]] || \
+               [[ "$P_NAME" == *"- Weight"* ]] || \
+               [[ "$P_NAME" == *"- Group"* ]] || \
+               [[ "$P_MSG" == *"_Character_BP"* ]]; then
+                
+                P_NAME="" # Blanking the name silently kills the message
+            fi
+
             if [ -n "$P_NAME" ] && [ -n "$P_MSG" ] && [ -n "$CHAT_WEBHOOK" ]; then
                 
                 # Grab the Server Name for the Echo Prevention tag
