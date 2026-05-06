@@ -139,7 +139,11 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
                [[ "$P_NAME" == *"- To Dino"* ]] || \
                [[ "$P_NAME" == *"- Weight"* ]] || \
                [[ "$P_NAME" == *"- Group"* ]] || \
-               [[ "$P_MSG" == *"_Character_BP"* ]]; then
+               [[ "$P_NAME" == *"- Limit"* ]] || \
+               [[ "$P_NAME" == *"- Container"* ]] || \
+               [[ "$P_MSG" == *"_Character_BP"* ]] || \
+               [[ "$P_MSG" == *"_Spawn_C"* ]] || \
+               [[ "$P_MSG" == *"DinoSpawnEntries"* ]]; then
                 
                 P_NAME="" # Blanking the name silently kills the message
             fi
