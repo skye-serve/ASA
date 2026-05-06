@@ -101,7 +101,7 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
     line="${line//$'\r'/}"
     
     # ----------------------------------------------------
-    # 💬 1. CHAT RELAY LOGIC
+    # 💬 1. CHAT RELAY LOGIC (WITH ECHO PREVENTION)
     # ----------------------------------------------------
     if [[ "$line" == *"ServerChat: "* ]]; then
         # Ignore Discord relayed messages to prevent loops
@@ -112,8 +112,12 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
             P_MSG=$(echo "$CHAT_RAW" | cut -d':' -f2- | xargs)
 
             if [ -n "$P_NAME" ] && [ -n "$P_MSG" ] && [ -n "$CHAT_WEBHOOK" ]; then
+                
+                # Grab the Server Name quickly for the Echo Prevention tag
+                TEMP_SNAME=$(echo "${SESSION_NAME:-${SERVER_NAME:-ASA Server}}" | tr -d '"' | tr -dc '[:print:]')
+
                 curl -s --max-time 8 -X POST -H "Content-Type: application/json" \
-                -d "{\"username\": \"$P_NAME\", \"content\": \"$P_MSG\"}" \
+                -d "{\"username\": \"$P_NAME [$TEMP_SNAME]\", \"content\": \"$P_MSG\"}" \
                 "$CHAT_WEBHOOK"
             fi
         fi
@@ -235,5 +239,5 @@ EOF
         HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X PATCH -H "Content-Type: application/json" -d @payload.json "${DISCORD_WEBHOOK}/messages/${MESSAGE_ID}")
         if [ "$HTTP_CODE" == "404" ]; then rm -f "$MSG_ID_FILE"; fi
     fi
-    sleep 10
+    sleep 5
 done
