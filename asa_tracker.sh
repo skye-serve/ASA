@@ -130,8 +130,8 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
             P_MSG=$(echo "$CHAT_RAW" | cut -d':' -f2- | xargs)
 
             # ====================================================
-            # 🛑 MOD SPAM FILTER
-            # Blocks automated mod logs from reaching Discord
+            # 🛑 MOD & SYSTEM SPAM FILTER
+            # Blocks automated logs from reaching Discord/Cluster
             # ====================================================
             if [[ "$P_NAME" == *"- Dino"* ]] || \
                [[ "$P_NAME" == *"- Mod"* ]] || \
@@ -142,9 +142,15 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
                [[ "$P_NAME" == *"- Group"* ]] || \
                [[ "$P_NAME" == *"- Limit"* ]] || \
                [[ "$P_NAME" == *"- Container"* ]] || \
+               [[ "$P_NAME" == *"World Save"* ]] || \
+               [[ "$P_NAME" == *"UniqueNetId"* ]] || \
+               [[ "$P_NAME" == *"Carl-bot"* ]] || \
                [[ "$P_MSG" == *"_Character_BP"* ]] || \
                [[ "$P_MSG" == *"_Spawn_C"* ]] || \
-               [[ "$P_MSG" == *"DinoSpawnEntries"* ]]; then
+               [[ "$P_MSG" == *"DinoSpawnEntries"* ]] || \
+               [[ "$P_MSG" == *"joined this ARK!"* ]] || \
+               [[ "$P_MSG" == *"left this ARK!"* ]] || \
+               [[ "$line" == *"Saving world..."* ]]; then
                 
                 P_NAME="" # Blanking the name silently kills the message
             fi
