@@ -170,14 +170,15 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
     # ----------------------------------------------------
     # 👥 2. PLAYER JOIN/LEAVE LOGIC
     # ----------------------------------------------------
-    if [[ "$line" == *"joined this ARK!"* ]]; then
+    # Fix: Added ignore rules for Discord echoes
+    if [[ "$line" == *"joined this ARK!"* ]] && [[ "$line" != *"[Discord]"* ]] && [[ "$line" != *"SERVER:"* ]]; then
         NAME=$(echo "$line" | awk -F' \\[UniqueNetId' '{print $1}' | awk -F': ' '{print $NF}' | tr -d '\r\n' | tr -d '"' | tr -d "'" | xargs)
         if [ -n "$NAME" ] && ! grep -qx "$NAME" "$LIST_FILE"; then
             echo "$NAME" >> "$LIST_FILE"
         fi
     fi
 
-    if [[ "$line" == *"left this ARK!"* ]]; then
+    if [[ "$line" == *"left this ARK!"* ]] && [[ "$line" != *"[Discord]"* ]] && [[ "$line" != *"SERVER:"* ]]; then
         NAME=$(echo "$line" | awk -F' \\[UniqueNetId' '{print $1}' | awk -F': ' '{print $NF}' | tr -d '\r\n' | tr -d '"' | tr -d "'" | xargs)
         if [ -n "$NAME" ]; then
             sed -i "/^$NAME$/d" "$LIST_FILE"
