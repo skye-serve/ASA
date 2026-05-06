@@ -101,19 +101,37 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
     line="${line//$'\r'/}"
     
     # ----------------------------------------------------
-    # 💬 1. CHAT RELAY LOGIC (WITH ECHO PREVENTION)
+    # 💬 1. CHAT RELAY LOGIC (DUAL-DETECTION)
     # ----------------------------------------------------
+    PROCESS_CHAT=0
+
+    # Format A: Vanilla ServerChat Format
     if [[ "$line" == *"ServerChat: "* ]]; then
-        # Ignore Discord relayed messages to prevent loops
-        if [[ "$line" != *"[Discord]"* ]]; then
-            # Format: [Time]ServerChat: PlayerName: Message...
-            CHAT_RAW=$(echo "$line" | sed 's/.*ServerChat: //')
+        CHAT_RAW=$(echo "$line" | sed 's/.*ServerChat: //')
+        PROCESS_CHAT=1
+    
+    # Format B: Modded/API Double-Timestamp Format
+    else
+        CHAT_RAW=$(echo "$line" | sed 's/^\[.*\][0-9._:]*: //')
+        # If sed actually changed the line, we know it successfully stripped a timestamp
+        if [[ "$CHAT_RAW" != "$line" ]] && [[ -n "$CHAT_RAW" ]]; then
+            PROCESS_CHAT=1
+        fi
+    fi
+
+    # If either format was detected, process it here
+    if [ "$PROCESS_CHAT" -eq 1 ]; then
+        # Ignore Discord relays and Admin SERVER broadcasts. 
+        # Also ensure it contains a colon (proving it's a Name: Message format)
+        if [[ "$CHAT_RAW" != *"SERVER:"* ]] && [[ "$CHAT_RAW" != *"[Discord]"* ]] && [[ "$CHAT_RAW" == *":"* ]]; then
+            
+            # Extract Player Name and Message
             P_NAME=$(echo "$CHAT_RAW" | cut -d':' -f1 | xargs)
             P_MSG=$(echo "$CHAT_RAW" | cut -d':' -f2- | xargs)
 
             if [ -n "$P_NAME" ] && [ -n "$P_MSG" ] && [ -n "$CHAT_WEBHOOK" ]; then
                 
-                # Grab the Server Name quickly for the Echo Prevention tag
+                # Grab the Server Name for the Echo Prevention tag
                 TEMP_SNAME=$(echo "${SESSION_NAME:-${SERVER_NAME:-ASA Server}}" | tr -d '"' | tr -dc '[:print:]')
 
                 curl -s --max-time 8 -X POST -H "Content-Type: application/json" \
