@@ -105,13 +105,15 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
     # ----------------------------------------------------
     PROCESS_CHAT=0
 
-    # PRE-FILTER: Absolutely block System, Admin, and Echo logs from Chat processing
+    # PRE-FILTER: Absolutely block System, Admin, Echo logs, and specific events from Chat processing
     if [[ "$line" == *"joined this ARK!"* ]] || \
        [[ "$line" == *"left this ARK!"* ]] || \
        [[ "$line" == *"Saving world..."* ]] || \
        [[ "$line" == *"World Save Complete"* ]] || \
        [[ "$line" == *"AdminCmd:"* ]] || \
        [[ "$line" == *"[Discord]"* ]] || \
+       [[ "$line" == *"was killed!"* ]] || \
+       [[ "$line" == *"[KillerSID:"* ]] || \
        [[ "$line" == *"SERVER:"* ]]; then
         PROCESS_CHAT=0
         
@@ -218,7 +220,7 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
             EVENT_MSG=$(echo "$line" | sed -E 's/.*(: |\])//')
             EVENT_MSG="NEW BABY: $EVENT_MSG"
             ICON="🍼"
-        elif [[ "$line" == *"was killed by"* ]] || [[ "$line" == *"died!"* ]]; then
+        elif [[ "$line" == *"was killed by"* ]] || [[ "$line" == *"died!"* ]] || [[ "$line" == *"was killed!"* ]] || [[ "$line" == *"[KillerSID:"* ]]; then
             EVENT_MSG=$(echo "$line" | sed -E 's/.*(: |\])//')
             EVENT_MSG="DEATH: $EVENT_MSG"
             ICON="☠️"
