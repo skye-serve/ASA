@@ -153,6 +153,7 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
                [[ "$P_NAME" == *"UniqueNetId"* ]] || \
                [[ "$P_NAME" == *"Carl-bot"* ]] || \
                [[ "$P_NAME" == *"[BetterVariants]"* ]] || \
+               [[ "$P_NAME" == *"Merge Replacements"* ]] || \
                [[ "$P_MSG" == *"Merge Replacements"* ]] || \
                [[ "$P_MSG" == *"_Character_BP"* ]] || \
                [[ "$P_MSG" == *"_Spawn_C"* ]] || \
