@@ -144,6 +144,7 @@ tail -F -n 0 "$LOG_FILE" 2>/dev/null | while read -r line; do
             # MoroNada admin audit records are not public player chat.
             # Also reject the full structured audit signature if the mod changes its sender label.
             if [[ "${P_NAME,,}" == "[moronada admin audit]"* ]] || \
+               [[ "${P_NAME,,}" == "[hdw_fxd]"* ]] || \
                [[ "$P_MSG" == *" | Survivor: "*" | EOS ID: "*" | Survivor ID: "*" | Action: "*" | Result: "* ]] || \
                [[ "$P_NAME" == *"- Dino"* ]] || \
                [[ "$P_NAME" == *"- Mod"* ]] || \
